@@ -37,8 +37,11 @@ In Xcode, pick your team under **Signing & Capabilities** (a free Apple ID works
 Run the core tests without Xcode's UI:
 
 ```bash
-cd ios/GS3Core && swift test
+cd ios/GS3Core && swift test            # with Xcode installed
+ios/GS3Core/test-without-xcode.sh       # Command Line Tools only
 ```
+
+The tests use Swift Testing. Status: all 14 pass (Swift 6.3.3, macOS, Command Line Tools). The SwiftUI app has not been compiled yet because that needs Xcode.
 
 ## Brew-by-weight
 
