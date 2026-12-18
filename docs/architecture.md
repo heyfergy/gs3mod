@@ -109,7 +109,26 @@ What we'll add or verify in this project:
 | Auto-connect to scale | ✓ | ✓ | Verify with your scale on the bench (step 2) |
 | Auto tare + timer at shot start | ✓ | Verify | Add if missing |
 | Stop at target weight | ✓ | ✓ | — |
-| Drip / lag compensation (stops early so the final weight lands on target) | ✓ learning algorithm, ±1 g | Not found | Add: predict final weight from flow rate and learn the post-stop drip per shot. The shotStopper firmware is open (Tate Mazer) and can be a reference, license permitting. |
+| Drip / lag compensation (stops early so the final weight lands on target) | ✓ learning algorithm, ±1 g | Not found | Add, porting the shotStopper approach (see 8.1). |
 | Set target weight from phone | via scale/buttons | Web UI | iPhone app: target weight, live weight and flow graph, shot history |
 
 **Scale: Bookoo Themis Mini (owned).** The variegated-rs Bookoo driver explicitly covers the Themis Mini, built from Bookoo's published protocol docs ([BooKooCode/OpenSource](https://github.com/BooKooCode/OpenSource)). It's the first scale we test in step 2.
+
+### 8.1 How the shotStopper's drip compensation works
+
+Source: [`examples/shotStopper/shotStopper.ino`](https://github.com/tatemazer/AcaiaArduinoBLE/blob/main/examples/shotStopper/shotStopper.ino) in **tatemazer/AcaiaArduinoBLE** (MIT, so we can port it freely into the MIT-licensed variegated-rs).
+
+1. **Predict the stop time.** Once there are N (10) weight samples and the cup is over 10 g, fit a straight line (least squares) to the last 10 (time, weight) points. Solve for when the line hits `goal − offset`. If the slope is negative (flow stalled, e.g. a blooming shot), fall back to the max shot time.
+2. **Stop early.** The shot stops when the timer reaches that predicted time (after a 3 s minimum), so the delay between sending "stop" and the scale catching up is built in.
+3. **Learn the drip.** 3 s after the stop (`DRIP_DELAY_S`), read the settled weight. If it missed the goal by less than 5 g, update `offset += final − goal` and save it to flash. A miss over 5 g is treated as a bad shot and ignored.
+4. Defaults: 36 g goal, 1.5 g starting offset, 3 s min / 50 s max shot.
+
+It also sends the **Bookoo "tare and start timer"** command at shot start, which covers the auto-tare row in the table above.
+
+### 8.2 A more advanced reference
+
+[**Cheerpipe/Open-Brew-by-Weight**](https://github.com/Cheerpipe/Open-Brew-by-Weight) (ESP32-S3) does a predictive cut using recent flow and "coffee still in flight", plus a learned drip correction capped at 5 g, with presets that nudge the target for fast or slow shots, cup protection and shot history. It supports Bookoo, Acaia, Felicita, Decent and more. **License is AGPL-3.0**, so we use it for ideas and UX only and don't copy code into the MIT firmware.
+
+### 8.3 Our plan
+
+Start with the shotStopper algorithm (simple, proven, ±1 g claimed), using the board's knowledge of exactly when the brew solenoid closes instead of a reed switch. Later, use the flow meter signal (which the shotStopper doesn't have) to improve the prediction.
