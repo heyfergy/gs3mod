@@ -94,12 +94,13 @@ public struct MachineSimulation: Sendable {
     // MARK: Time
 
     public mutating func step(dt: Double) {
-        stepBoiler(&state.coffeeBoiler, rate: coffeeHeatRate, dt: dt)
-        stepBoiler(&state.steamBoiler, rate: steamHeatRate, dt: dt)
+        state.coffeeBoiler = stepped(state.coffeeBoiler, rate: coffeeHeatRate, dt: dt)
+        state.steamBoiler = stepped(state.steamBoiler, rate: steamHeatRate, dt: dt)
         if state.shot != nil { stepShot(dt: dt) }
     }
 
-    private mutating func stepBoiler(_ boiler: inout BoilerState, rate: Double, dt: Double) {
+    private func stepped(_ input: BoilerState, rate: Double, dt: Double) -> BoilerState {
+        var boiler = input
         let on = state.poweredOn && boiler.enabled
         if !on {
             boiler.heating = false
@@ -112,6 +113,7 @@ public struct MachineSimulation: Sendable {
         if boiler.heating { t += rate * dt }
         t -= coolingRate * (t - ambient) * dt
         boiler.temperature = t
+        return boiler
     }
 
     private mutating func startShot() {
