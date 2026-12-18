@@ -56,7 +56,7 @@ Other useful references from the list:
                                                 (stock)                        pump, load cells
 ```
 
-**Recommendation: build on APEC rather than design our own ESP32 board.** It already solves the hard parts (mains layout and clearances, isolation, precision RTD measurement, GS3 connector fit) and has firmware. Our work focuses on what doesn't exist yet: the **iPhone app**, GS3-specific tuning and testing, and the profiling mods. We contribute fixes back upstream.
+**Decision (Dec 17, 2026): build on APEC rather than design our own ESP32 board.** It already solves the hard parts (mains layout and clearances, isolation, precision RTD measurement, GS3 connector fit) and has firmware. Our work focuses on what doesn't exist yet: the **iPhone app**, GS3-specific tuning and testing, and the profiling mods. We contribute fixes back upstream.
 
 Safety rules that don't change: thermal cutouts, the boiler pressure relief/expansion valves and the machine's fuses stay in place and work independently of any firmware. Mains work only with the machine unplugged.
 
