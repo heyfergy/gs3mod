@@ -112,4 +112,4 @@ What we'll add or verify in this project:
 | Drip / lag compensation (stops early so the final weight lands on target) | ✓ learning algorithm, ±1 g | Not found | Add: predict final weight from flow rate and learn the post-stop drip per shot. The shotStopper firmware is open (Tate Mazer) and can be a reference, license permitting. |
 | Set target weight from phone | via scale/buttons | Web UI | iPhone app: target weight, live weight and flow graph, shot history |
 
-**Which scale do you have?** It decides which driver we test first.
+**Scale: Bookoo Themis Mini (owned).** The variegated-rs Bookoo driver explicitly covers the Themis Mini, built from Bookoo's published protocol docs ([BooKooCode/OpenSource](https://github.com/BooKooCode/OpenSource)). It's the first scale we test in step 2.
