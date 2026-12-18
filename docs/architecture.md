@@ -84,10 +84,32 @@ gs3mod/
 1. **Board revision (verify):** photo of the stock E.1.053 board and its connectors, to confirm the APEC carrier's connectors match your 2019 harness.
 2. **Getting boards:** R1A isn't manufactured yet. Join the Variegated Coffee Discord to see if a group build or spare EV2/R1A boards are available, or order from the KiCad files (JLCPCB/PCBWay assembly).
 3. **Voltage:** 110 V assumed. Affects the fuse (T4A with stock pump per APEC notes) and solenoid coil choice.
-4. **shotStopper:** is one installed? It would be removed when the board is swapped.
+4. ~~shotStopper installed?~~ Answered: owned but not installed. Brew-by-weight is a requirement; see section 8.
 
 ## 7. Revised plan (steps 2–4)
 
 2. **Bench build.** Source an APEC SoM + GS3 carrier, flash `variegated-gs3-firmware` and the comms firmware, and run it on the bench from USB with a PT1000, flow meter and pressure sensor connected. No mains, no machine.
 3. **iPhone app MVP.** Connect to the comms firmware over Wi-Fi: live temps, shot state, flow, set temperatures, power on/off. Works against the bench board.
 4. **Install and mod.** Swap the board into the GS3 (original kept as fallback), commission it step by step with a checklist. Then add the pressure transducer, and finally a gear pump for profiling.
+
+## 8. Requirement: brew-by-weight (replaces the shotStopper)
+
+You own a shotStopper but haven't installed it. Its job (stop the shot at a target weight from a Bluetooth scale) becomes a built-in feature of the new board, so the shotStopper hardware itself won't be needed.
+
+What already exists in variegated-rs (checked in the source):
+
+- **Bluetooth scale drivers for Acaia** (legacy and newer generations, incl. Lunar) **and Bookoo** (Themis), the same scale families the shotStopper supports. The ESP32-C6 connects to the scale.
+- **Brew-by-weight routines:** a shot step can end on "output weight above X", with checks that refuse to start a weight-based shot if no scale is connected.
+- **Wired load cells** on the carrier (2× NAU7802 inputs), so a scale built into the drip tray is possible later as an alternative to a Bluetooth scale.
+
+What we'll add or verify in this project:
+
+| Feature | shotStopper has it | APEC today | Our plan |
+|---|---|---|---|
+| Auto-connect to scale | ✓ | ✓ | Verify with your scale on the bench (step 2) |
+| Auto tare + timer at shot start | ✓ | Verify | Add if missing |
+| Stop at target weight | ✓ | ✓ | — |
+| Drip / lag compensation (stops early so the final weight lands on target) | ✓ learning algorithm, ±1 g | Not found | Add: predict final weight from flow rate and learn the post-stop drip per shot. The shotStopper firmware is open (Tate Mazer) and can be a reference, license permitting. |
+| Set target weight from phone | via scale/buttons | Web UI | iPhone app: target weight, live weight and flow graph, shot history |
+
+**Which scale do you have?** It decides which driver we test first.
