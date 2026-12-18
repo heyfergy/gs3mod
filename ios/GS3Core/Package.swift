@@ -1,4 +1,4 @@
-// swift-tools-version: 5.10
+// swift-tools-version: 6.0
 import PackageDescription
 
 let package = Package(
@@ -10,5 +10,6 @@ let package = Package(
     targets: [
         .target(name: "GS3Core"),
         .testTarget(name: "GS3CoreTests", dependencies: ["GS3Core"]),
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )

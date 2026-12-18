@@ -1,71 +1,71 @@
-import XCTest
+import Testing
 @testable import GS3Core
 
-final class SimulationTests: XCTestCase {
+@Suite struct SimulationTests {
     private func run(_ sim: inout MachineSimulation, seconds: Double, dt: Double = 0.1) {
         for _ in 0..<Int(seconds / dt) { sim.step(dt: dt) }
     }
 
-    func testWarmsUpToSetpoint() {
+    @Test func warmsUpToSetpoint() throws {
         var sim = MachineSimulation(seed: 7)
-        try? sim.apply(.setPower(true))
+        try sim.apply(.setPower(true))
         run(&sim, seconds: 300)
-        XCTAssertTrue(sim.state.coffeeBoiler.isReady, "coffee at \(sim.state.coffeeBoiler.temperature)")
-        XCTAssertTrue(sim.state.steamBoiler.isReady, "steam at \(sim.state.steamBoiler.temperature)")
+        #expect(sim.state.coffeeBoiler.isReady, "coffee at \(sim.state.coffeeBoiler.temperature)")
+        #expect(sim.state.steamBoiler.isReady, "steam at \(sim.state.steamBoiler.temperature)")
     }
 
-    func testCannotBrewWhenOff() {
+    @Test func cannotBrewWhenOff() {
         var sim = MachineSimulation(seed: 7)
-        XCTAssertThrowsError(try sim.apply(.startShot))
+        #expect(throws: MachineLinkError.self) { try sim.apply(.startShot) }
     }
 
-    func testBrewByWeightLandsNearTargetAndLearns() throws {
+    @Test func brewByWeightLandsNearTargetAndLearns() throws {
         var sim = MachineSimulation(seed: 42, startHot: true)
         var misses: [Double] = []
         for _ in 0..<8 {
             try sim.apply(.startShot)
             run(&sim, seconds: 70)
-            XCTAssertNil(sim.state.shot)
-            let shot = try XCTUnwrap(sim.state.lastShot)
-            XCTAssertEqual(shot.stopReason, .targetWeight)
-            misses.append(try XCTUnwrap(shot.error))
+            #expect(sim.state.shot == nil)
+            let shot = try #require(sim.state.lastShot)
+            #expect(shot.stopReason == .targetWeight)
+            misses.append(try #require(shot.error))
         }
         // After a few shots of learning, the cup should land within about a gram.
         for miss in misses.suffix(4) {
-            XCTAssertLessThan(abs(miss), 1.2, "misses: \(misses)")
+            #expect(abs(miss) < 1.2, "misses: \(misses)")
         }
     }
 
-    func testManualStopWithoutBrewByWeight() throws {
+    @Test func manualStopWithoutBrewByWeight() throws {
         var sim = MachineSimulation(seed: 3, startHot: true)
         try sim.apply(.setBrewByWeightEnabled(false))
         try sim.apply(.startShot)
         run(&sim, seconds: 20)
-        XCTAssertEqual(sim.state.shot?.phase, .brewing)
+        #expect(sim.state.shot?.phase == .brewing)
         try sim.apply(.stopShot)
         run(&sim, seconds: 4)
-        let shot = try XCTUnwrap(sim.state.lastShot)
-        XCTAssertEqual(shot.stopReason, .manual)
-        XCTAssertNil(shot.targetWeight)
-        XCTAssertEqual(shot.duration, 20, accuracy: 0.15)
+        let shot = try #require(sim.state.lastShot)
+        #expect(shot.stopReason == .manual)
+        #expect(shot.targetWeight == nil)
+        #expect(abs(shot.duration - 20) < 0.15)
     }
 
-    func testRejectsOutOfRangeSettings() {
+    @Test func rejectsOutOfRangeSettings() {
         var sim = MachineSimulation()
-        XCTAssertThrowsError(try sim.apply(.setCoffeeSetpoint(120)))
-        XCTAssertThrowsError(try sim.apply(.setTargetWeight(500)))
+        #expect(throws: MachineLinkError.self) { try sim.apply(.setCoffeeSetpoint(120)) }
+        #expect(throws: MachineLinkError.self) { try sim.apply(.setTargetWeight(500)) }
     }
 
-    func testSimulatedMachineStreamsState() async throws {
+    @Test func simulatedMachineStreamsState() async throws {
         let machine = SimulatedMachine(seed: 1, startHot: true, tick: 0.01)
         var iterator = machine.states().makeAsyncIterator()
-        let first = try XCTUnwrap(await iterator.next())
-        XCTAssertEqual(first.connection, .connected)
+        let first = try #require(await iterator.next())
+        #expect(first.connection == .connected)
         try await machine.send(.startShot)
         var sawShot = false
         for _ in 0..<20 {
             if let s = await iterator.next(), s.shot != nil { sawShot = true; break }
         }
-        XCTAssertTrue(sawShot)
+        #expect(sawShot)
     }
 }
