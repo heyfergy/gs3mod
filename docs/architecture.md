@@ -1,90 +1,93 @@
-# gs3mod architecture (draft v0.1)
+# gs3mod architecture (draft v0.2)
 
-_Step 1 of the project plan. Written from the GS3 manual, the GS3 parts catalog v3.4, the shotStopper manual, and existing open-source GS3 projects. Items marked **(verify)** need a look inside your machine._
+_Step 1 of the project plan. v0.2 reflects two decisions: the machine has **no La Marzocco Wi-Fi board**, and we're going to **replace the stock control board**. Sources: the GS3 manual, the GS3 parts catalog v3.4, the shotStopper manual, and the [espresso-mods](https://github.com/stars/heyfergy/lists/espresso-mods) star list. Items marked **(verify)** need a look inside the machine._
 
-## 1. What's in a 2019 GS3 AV
+## 1. What's in this GS3 AV (2019, not connected)
 
-From the parts catalog and manual:
-
-| Subsystem | Stock part | Notes for us |
+| Subsystem | Stock part | What happens to it |
 |---|---|---|
-| Main controller | **E.1.053 Electronic board GS3 AV** in the slide-out electronics box (F.1.010.01) | Runs PID, volumetrics, autofill, keypad, display. We keep it. |
-| Connectivity | **E.4.201 WiFi board "home machine"** + E.1.055 gateway cable | The La Marzocco gateway (ESP-based). Talks to the LM cloud app; newer firmware also exposes Bluetooth. **(verify it's fitted and paired in the LM app)** |
-| User interface | E.1.015(.01) LCD display + E.1.015/5 6-button keypad, joined to the board by **16-pin ribbon cables** | The shotStopper proves you can sit inline on the keypad ribbon and "press" brew buttons electrically without touching mains. |
-| Heating | Coffee boiler (800 W) and steam boiler (1000/1200 W) elements, **PT1000** probes, **SSR 25 A** (E.4.010.01.R) | Mains voltage. Read-only taps only; no changes in early phases. |
-| Water path | Rotary vane pump **70 L/h** on an **AC induction motor** (E.7.001 110 V), bypass set to 9 bar | No speed control stock. This is the big hurdle for pressure/flow profiling. |
-| Flow | **LAD070 flow meter** with Hall "field sensor" head | Pulse output used for volumetrics. Can be read in parallel (opto-isolated). |
-| Valves | **3-way brew solenoid** (L100/E110), 2-way autofill and hot-water solenoids | 3-way valve state = "shot in progress". shotStopper detects it with a stick-on reed switch, which is zero-risk. |
-| Pressure | Mechanical gauge only | No electronic pressure sensor. Adding a transducer is a hardware change (step 4). |
+| Main controller | **E.1.053 Electronic board GS3 AV** in the slide-out electronics box | **Replaced.** Keep the original, labeled, as a fallback. |
+| Connectivity | None. La Marzocco's official retrofit kit swaps the board *and* adds a gateway, so it's not a cheap add-on. | New board brings its own Wi-Fi/BLE. |
+| User interface | E.1.015(.01) LCD display + 6-button keypad, 16-pin ribbons | Reused at first; optional open HMI module later. |
+| Heating | Coffee boiler 800 W, steam boiler 1000 W (110 V), **PT1000** probes, **25 A SSRs** | SSRs, elements, probes and thermal cutouts **stay**. New board drives the SSR inputs and reads the PT1000s. |
+| Pump | Rotary vane 70 L/h on a **110 V AC induction motor** | Stock pump on a relay at first. Gear pump for profiling later. |
+| Flow | **LAD070 flow meter** (Hall sensor) | Read by the new board. |
+| Valves | 3-way brew, 2-way autofill, 2-way hot water solenoids (110 V) | Driven by relays on the new board. |
+| Level | Steam boiler level probe, reservoir level sensor | Read by the new board. |
+| Pressure | Mechanical gauge only | Add a 0.5–4.5 V transducer. |
 
-## 2. Existing work we can build on
+## 2. The key find: an open replacement board already exists for the GS3
 
-| Project | What it gives us | Use it for |
+Your star list includes **Variegated Coffee**, an open-hardware project designed for exactly this:
+
+| Repo | What it is | Status |
 |---|---|---|
-| [pylamarzocco](https://pypi.org/project/pylamarzocco/) (MIT, v2.6.1, Dec 2026) | Documents the LM **cloud** API and the machine's **Bluetooth** API: power, steam, coffee target temp, live boiler temps, shot timer. Names GS3 AV as supported. | Reference implementation for talking to the stock gateway from Swift and/or the ESP32. |
-| [Home Assistant La Marzocco integration](https://home-assistant.io/integrations/lamarzocco) | Same library, battle-tested by lots of GS3 owners | Behavior reference, edge cases. |
-| [lmdirect](https://github.com/rccoleman/lmdirect) (archived 2024) | Old local TCP API (port 1774), memory peek/poke | History only. Superseded by gateway v3. |
-| [Strumento](https://felixrieseberg.github.io/strumento/) (MIT) | ESP32 (M5Stack Core2) display using the LM cloud | Example of ESP32 firmware talking to LM. |
-| shotStopper (your manual) | Brew-by-weight: inline on keypad ribbon + reed switch + BLE scale | Proven, low-risk wiring pattern for our ESP32 board. |
-| [GS3 Chimera](https://github.com/alitai/GS3-Chimera) | Full flow/pressure profiling mod for GS3 AV: gear pump + motor driver, pressure sensor, flow meter, virtual paddle | Blueprint for step 4 profiling. Arduino Mega based; we'd port the ideas to ESP32. |
+| [apec-som](https://github.com/variegated-coffee/apec-som) | Controller module: **RP2350B** MCU for control + **ESP32-C6** for Wi-Fi/BLE/Thread, precision ADC (ADS124S08) for PT1000s, capacitive level sensing, USB hub | R1A not manufactured yet; EV1/EV2 built |
+| [apec-carrier-lm-gs3](https://github.com/variegated-coffee/apec-carrier-lm-gs3) | **Drop-in replacement for the GS3 control board.** Fits the stock mains, sensor and actuator wiring. Relays for pump and all three solenoids, two SSR outputs, 2× PT1000, 2× pressure inputs, 2× load cells, flow meter, paddle, gear-pump connector (FG304), 24 V proportional valve outputs, SD card, RTC, keypad connector matching the original | R1A not manufactured; EV2 built. Authors suggest checking their Discord before building |
+| [apec-lm-gs3-hmi-module](https://github.com/variegated-coffee/apec-lm-gs3-hmi-module) | Replacement display + backlit 6-button pad that fits the stock enclosure | R1A not manufactured; EV1 built |
+| [variegated-rs](https://github.com/variegated-coffee/variegated-rs) | Rust/Embassy firmware: `variegated-gs3-firmware` on the RP2350, `variegated-comms-firmware` on the ESP32-C6 (Wi-Fi, BLE, HTTP/WebSocket, ESPHome) | Early development, APIs changing |
 
-## 3. Proposed architecture (recommended: hybrid)
+All hardware is **CERN-OHL-P v2** (permissive). That's the open-source model you asked for, and it uses an ESP32 for the radio.
+
+Other useful references from the list:
+
+- [la-marzocco-gs3-gicar-toolkit](https://github.com/matt-k-wong/la-marzocco-gs3-gicar-toolkit): connector map and notes for an older Gicar-based GS3 board. Helpful for tracing wiring. **(verify which board revision is in your machine)**
+- [GS3-Chimera](https://github.com/alitai/GS3-Chimera): proven GS3 AV profiling design (gear pump, pressure sensor, virtual paddle). Good reference for step 4 tuning.
+- [La-Marzocco-GS3-FlowState](https://github.com/matt-k-wong/La-Marzocco-GS3-FlowState): hydraulic flow model of the GS3, useful for profile design.
+- [gaggiuino](https://github.com/Zer0-bit/gaggiuino) / [gaggimate](https://github.com/jniebuhr/gaggimate): mature profiling UX and control algorithms to borrow ideas from (different machine).
+- shotStopper (Tate Mazer): brew-by-weight via BLE scale. The APEC carrier has load cell inputs and the firmware has scale drivers, so this can move onto the new board.
+- pylamarzocco, kaspizzo/lamarzocco, lamarzocco-mcp: depend on LM's gateway/cloud, so **not applicable** without the Wi-Fi board.
+
+## 3. Proposed architecture
 
 ```
- ┌───────────────┐   BLE (primary)    ┌──────────────────────────┐
- │  iPhone app   │◄──────────────────►│  gs3mod ESP32-S3 board   │
- │  SwiftUI +    │   Wi-Fi (later)    │  - keypad ribbon inline  │
- │  CoreBluetooth│                    │  - reed switch (3-way)   │
- └──────┬────────┘                    │  - flow meter tap (opto) │
-        │ BLE / cloud                 │  - pressure sensor (s.4) │
-        ▼                             │  - BLE scale client      │
- ┌───────────────┐                    └────────────┬─────────────┘
- │ Stock LM WiFi │◄───── gateway cable ────┐       │ 16-pin ribbon passthrough
- │ board (gateway│                         │       ▼
- └───────────────┘                    ┌────┴─────────────────────┐
-                                      │ Stock E.1.053 controller │
-                                      │ PID, SSRs, pump, valves  │
-                                      └──────────────────────────┘
+ ┌─────────────────┐   Wi-Fi WebSocket / BLE   ┌───────────────────────────────┐
+ │   iPhone app    │◄─────────────────────────►│ ESP32-C6 (comms firmware)     │
+ │ SwiftUI         │                           ├───────────────────────────────┤
+ └─────────────────┘                           │ RP2350B (GS3 control firmware)│
+                                               │  PID, autofill, volumetrics,  │
+                                               │  profiles, shot logging       │
+                                               └──────┬────────────────────────┘
+                                         APEC carrier board for GS3 (replaces E.1.053)
+        ┌───────────────┬──────────────┬─────────────┼──────────────┬───────────────┐
+        ▼               ▼              ▼             ▼              ▼               ▼
+   SSRs → boilers   PT1000 ×2     Flow meter    Relays: pump,   Keypad/LCD     (later) pressure
+   (stock)          (stock)       (stock)       3 solenoids     (stock → HMI)  transducer, gear
+                                                (stock)                        pump, load cells
 ```
 
-**Rule of thumb:** the stock controller stays in charge of heat, water level, and safety. We add a layer beside it.
+**Recommendation: build on APEC rather than design our own ESP32 board.** It already solves the hard parts (mains layout and clearances, isolation, precision RTD measurement, GS3 connector fit) and has firmware. Our work focuses on what doesn't exist yet: the **iPhone app**, GS3-specific tuning and testing, and the profiling mods. We contribute fixes back upstream.
 
-- **Stock functions** (power, coffee/steam temps, steam on/off, schedules, live boiler temps): the app talks to the **stock gateway** over Bluetooth, using the protocol documented by pylamarzocco. No hardware needed.
-- **New functions** (shot detection, live flow, pressure, brew-by-weight, button automation): our **ESP32-S3 board**, powered from a low-voltage source and connected only to low-voltage signals (keypad ribbon, reed switch, opto-isolated flow pulses).
-- **Profiling** (step 4, optional): pump speed control. The stock AC rotary pump can't be throttled simply; options are (a) a DC gear pump + driver as Chimera does, or (b) a needle valve/paddle on the brew path. Big decision, deferred until steps 2–3 work.
-
-### Why not the alternatives
-
-- **ESP32 only, ignore the LM gateway:** we'd have to reverse-engineer the board's protocol or re-wire heat control just to change temps, which the gateway already does.
-- **Replace the controller entirely:** maximum control but you own all the mains, PID and safety logic. Not worth it for v1.
+Safety rules that don't change: thermal cutouts, the boiler pressure relief/expansion valves and the machine's fuses stay in place and work independently of any firmware. Mains work only with the machine unplugged.
 
 ## 4. Tech choices
 
-| Layer | Choice | Why |
-|---|---|---|
-| MCU | **ESP32-S3** dev board (e.g. DevKitC-1) | BLE + Wi-Fi, plenty of GPIO, USB native, well supported |
-| Firmware | **PlatformIO + Arduino-ESP32** (with NimBLE) | Fast iteration, huge library base; can move to ESP-IDF if needed |
-| App | **SwiftUI + CoreBluetooth**, iOS 17+ | Native, no extra runtime; BLE is first-class |
-| Comms | Custom BLE GATT service on the ESP32 (telemetry notify + command write) | Works offline, no cloud dependency |
-| Hardware | Perfboard first, then a small KiCad PCB with 16-pin IDC passthrough | Reversible install, mirrors shotStopper |
+| Layer | Choice |
+|---|---|
+| Controller hardware | APEC SoM + APEC GS3 carrier (+ HMI module later) |
+| Control firmware | variegated-rs (`variegated-gs3-firmware`, `variegated-comms-firmware`), Rust/Embassy. Fork into heyfergy only if we need changes upstream won't take. |
+| iPhone app | SwiftUI, iOS 17+. Talks to the comms firmware's WebSocket API on the LAN (`WsMessage` / `ClientQuery` types in `variegated-comms-api-types`), BLE as fallback/provisioning. |
+| Bench tools | Femtoprobe or other SWD probe for the RP2350, espflash for the ESP32-C6 |
 
 ## 5. Repo layout (proposed)
 
 ```
 gs3mod/
-  docs/        architecture, wiring notes, safety checklists, photos
-  firmware/    PlatformIO project for the ESP32-S3
+  docs/        architecture, wiring map of YOUR machine, safety checklists, photos
   ios/         Xcode project (SwiftUI)
-  hardware/    KiCad schematics/PCB, BOM
+  hardware/    notes/BOM for the APEC build, mods (pressure sensor, gear pump mount)
+  firmware/    config or patches on top of variegated-rs (only if needed)
 ```
 
-## 6. Open questions to check on your machine
+## 6. Open questions
 
-1. Is the **WiFi board** fitted, and is the machine paired in the La Marzocco app? Which gateway firmware does the app show? (Decides whether "stock functions over Bluetooth" works out of the box.)
-2. Do you already own a **shotStopper** or a BLE scale (Acaia, Bookoo)? If you have a shotStopper installed, our board needs to coexist on the keypad ribbon or replace it.
-3. Photos of the **electronics box** with the cover off, and the back of the **keypad/display**, so we can map the 16-pin ribbon pinout.
-4. Mains voltage: 120 V (US) assumed.
+1. **Board revision (verify):** photo of the stock E.1.053 board and its connectors, to confirm the APEC carrier's connectors match your 2019 harness.
+2. **Getting boards:** R1A isn't manufactured yet. Join the Variegated Coffee Discord to see if a group build or spare EV2/R1A boards are available, or order from the KiCad files (JLCPCB/PCBWay assembly).
+3. **Voltage:** 110 V assumed. Affects the fuse (T4A with stock pump per APEC notes) and solenoid coil choice.
+4. **shotStopper:** is one installed? It would be removed when the board is swapped.
 
-## 7. Next step (step 2 preview)
+## 7. Revised plan (steps 2–4)
 
-Build a **read-only ESP32 prototype**: reed switch on the 3-way valve + opto-isolated flow meter tap, streaming shot state, shot time and flow over BLE to a minimal iOS screen. Nothing on the machine is changed or controlled yet.
+2. **Bench build.** Source an APEC SoM + GS3 carrier, flash `variegated-gs3-firmware` and the comms firmware, and run it on the bench from USB with a PT1000, flow meter and pressure sensor connected. No mains, no machine.
+3. **iPhone app MVP.** Connect to the comms firmware over Wi-Fi: live temps, shot state, flow, set temperatures, power on/off. Works against the bench board.
+4. **Install and mod.** Swap the board into the GS3 (original kept as fallback), commission it step by step with a checklist. Then add the pressure transducer, and finally a gear pump for profiling.
