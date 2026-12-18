@@ -1,0 +1,43 @@
+name: GS3Mod
+options:
+  bundleIdPrefix: com.heyfergy
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  GS3Core:
+    path: GS3Core
+targets:
+  GS3Mod:
+    type: application
+    platform: iOS
+    sources:
+      - GS3Mod
+    dependencies:
+      - package: GS3Core
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.heyfergy.gs3mod
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: GS3
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "GS3 connects to your espresso machine's controller on your home network."
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "GS3 uses Bluetooth to set up your espresso machine's controller."
+schemes:
+  GS3Mod:
+    build:
+      targets:
+        GS3Mod: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: GS3Core/GS3CoreTests

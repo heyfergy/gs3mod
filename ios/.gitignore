@@ -1,0 +1,5 @@
+GS3Mod.xcodeproj/
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
